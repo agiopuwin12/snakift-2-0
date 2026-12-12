@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#090514">
+<meta name="description" content="SNAKIFT 2.0 — Ronaldo vs Messi YouTube Gift Challenge">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>SNAKIFT 2.0 — YouTube Gift Challenge</title>
+<style>
+  :root { color-scheme: dark; --green:#b45cff; --deep:#090514; --panel:rgba(14,8,28,.92); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#05030b; font-family:Arial,Helvetica,sans-serif; }
+  body { min-height:100dvh; }
+  #app { position:fixed; inset:0; display:flex; flex-direction:column; background:
+    radial-gradient(ellipse at 50% 38%, #160b2b 0%, #05030b 68%); }
+  header { z-index:2; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding: max(9px,env(safe-area-inset-top)) 14px 9px; min-height:56px; }
+  .brand { font-weight:1000; letter-spacing:.12em; font-size:clamp(18px,4vw,28px); color:#f4e8ff;
+    text-shadow:0 0 8px #b45cff,0 0 22px #8d35ff; }
+  .brand span { color:#ffcf4a; }
+  .stats { display:flex; gap:clamp(8px,2vw,20px); align-items:center; }
+  .stat { text-align:center; min-width:52px; }
+  .stat small { display:block; color:#7c9c7d; font-size:9px; letter-spacing:.12em; font-weight:700; line-height:1.25; }
+  .stat .player-name { display:block; font-size:clamp(12px,2.5vw,16px); font-weight:900; letter-spacing:.08em; }
+  .stat .snake-label { display:block; margin-top:3px; font-size:8px; letter-spacing:.1em; font-weight:800; }
+  .stat strong { color:#eaffea; font-size:clamp(15px,2.5vw,20px); font-variant-numeric:tabular-nums; }
+  .score-purple strong { color:#ff32d2; text-shadow:0 0 9px rgba(255,50,210,.65); }
+  .score-purple small, .score-purple .snake-label { color:#ff9aec; }
+  .score-orange strong { color:#ff9a18; text-shadow:0 0 9px rgba(255,140,0,.65); }
+  .score-orange small, .score-orange .snake-label { color:#ffd08a; }
+  .gift-strip { z-index:2; display:flex; align-items:center; gap:8px; padding:4px 0 9px;
+    overflow:hidden; white-space:nowrap; }
+  .gift-track { display:flex; flex:0 0 auto; align-items:center; gap:8px; width:max-content;
+    padding-left:10px; animation:giftMarquee 22s linear infinite; }
+  .gift-strip:hover .gift-track { animation-play-state:paused; }
+  @keyframes giftMarquee { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  .gift-chip { flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:7px 10px;
+    border:1px solid rgba(205,151,255,.48); border-radius:12px;
+    background:linear-gradient(145deg,rgba(47,22,78,.92),rgba(15,9,29,.94));
+    color:#f4e8ff; font-size:10px; font-weight:800; letter-spacing:.04em;
+    box-shadow:0 0 12px rgba(160,80,255,.12); }
+  .gift-chip b { font-size:17px; }
+  .gift-chip span { color:#d7b7ff; }
+  #stage { flex:1; min-height:0; position:relative; padding:0 9px 9px; }
+  canvas { width:100%; height:100%; display:block; border:2px solid #b45cff; border-radius:13px;
+    background:#080511; box-shadow:0 0 10px #9a43ff, inset 0 0 24px rgba(177,92,255,.09); }
+  #overlay { position:absolute; inset:0 9px 9px; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.62); backdrop-filter:blur(3px); border-radius:7px; }
+  #overlay.hidden { display:none; }
+  .modal { text-align:center; padding:24px; width:min(88%,380px); border:1px solid #b45cff;
+    border-radius:16px; background:rgba(13,7,25,.96); box-shadow:0 0 30px #6c2caf; }
+  .modal h1 { margin:0 0 8px; color:#f5eaff; font-size:clamp(30px,8vw,48px); letter-spacing:.1em; text-shadow:0 0 14px #a94cff; }
+  .modal p { color:#a4bba5; line-height:1.5; font-size:14px; }
+  button { border:1px solid #e2baff; background:linear-gradient(180deg,#d39aff,#8b35d6); color:#190626;
+    font-weight:900; border-radius:9px; padding:12px 22px; cursor:pointer; letter-spacing:.04em; }
+  button:active { transform:scale(.97); }
+  footer { z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:9px 12px;
+    padding:8px 14px max(10px,env(safe-area-inset-bottom));
+    background:linear-gradient(0deg,rgba(0,0,0,.96),rgba(0,0,0,.65)); }
+  .speed-wrap { flex:1; min-width:0; }
+  .speed-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; color:#b5d7b7;
+    font-size:10px; font-weight:800; letter-spacing:.12em; }
+  #speedValue { color:#d39aff; font-variant-numeric:tabular-nums; }
+  input[type=range] { display:block; width:100%; accent-color:#b45cff; height:18px; margin:0; cursor:pointer; }
+  .actions { display:flex; gap:7px; }
+  .actions button { padding:9px 11px; min-width:42px; font-size:12px; }
+  .secondary { color:#f0ddff; background:#211331; border-color:#70439a; }
+  .subscribe { order:3; flex:1 0 100%; width:100%; min-height:50px; white-space:nowrap;
+    padding:12px 16px; font-size:clamp(14px,3.5vw,18px); letter-spacing:.12em;
+    color:#fff; border:2px solid #ff8585; border-radius:12px;
+    background:linear-gradient(110deg,#a90000 0%,#ff2525 35%,#e00000 65%,#9d0000 100%);
+    background-size:220% 100%; box-shadow:0 0 12px rgba(255,35,35,.65),0 0 28px rgba(255,0,0,.35);
+    text-shadow:0 1px 3px #650000; position:relative; overflow:hidden;
+    animation:subscribeGlow 1.5s ease-in-out infinite alternate, subscribeShine 4s linear infinite; }
+  .subscribe::after { content:""; position:absolute; top:-30%; left:-35%; width:24%; height:160%;
+    transform:skewX(-22deg); background:rgba(255,255,255,.32); filter:blur(2px);
+    animation:subscribeSweep 2.8s ease-in-out infinite; pointer-events:none; }
+  @keyframes subscribeGlow {
+    from { box-shadow:0 0 9px rgba(255,35,35,.5),0 0 18px rgba(255,0,0,.22); }
+    to { box-shadow:0 0 18px rgba(255,60,60,.95),0 0 34px rgba(255,0,0,.55); }
+  }
+  @keyframes subscribeShine { to { background-position:220% 0; } }
+  @keyframes subscribeSweep { 0%,35% { left:-35%; } 75%,100% { left:120%; } }
+  #toast { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:5;
+    display:none; max-width:90%; padding:9px 13px; border:1px solid #b45cff; border-radius:8px;
+    background:#140b22; color:#f2e5ff; font-size:12px; text-align:center; }
+  #toast.show { display:block; }
+  @media (max-width:480px) {
+    header { padding-left:10px; padding-right:10px; }
+    .stat { min-width:43px; }
+    footer { gap:8px; padding-left:10px; padding-right:10px; }
+    .actions button { min-width:36px; padding:9px 8px; }
+    .subscribe { min-height:48px; padding:11px 8px; font-size:13px; letter-spacing:.09em; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">SNAKIFT<span>2.0</span></div>
+    <div class="stats">
+      <div class="stat score-purple"><small><span class="player-name">RONALDO</span><span class="snake-label">PURPLE SNAKE</span></small><strong id="score1">0</strong></div>
+      <div class="stat score-orange"><small><span class="player-name">MESSI</span><span class="snake-label">ORANGE SNAKE</span></small><strong id="score2">0</strong></div>
+      <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
+    </div>
+  </header>
+  <section class="gift-strip" aria-label="Moving fan gift display">
+    <div class="gift-track">
+      <div class="gift-chip"><b>💬</b><span>SUPER CHAT</span></div>
+      <div class="gift-chip"><b>🌟</b><span>SUPER STICKERS</span></div>
+      <div class="gift-chip"><b>💜</b><span>MEMBERSHIPS</span></div>
+      <div class="gift-chip"><b>💝</b><span>SUPER THANKS</span></div>
+      <div class="gift-chip"><b>🎁</b><span>FAN GIFTS</span></div>
+      <div class="gift-chip"><b>💬</b><span>SUPER CHAT</span></div>
+      <div class="gift-chip"><b>🌟</b><span>SUPER STICKERS</span></div>
+      <div class="gift-chip"><b>💜</b><span>MEMBERSHIPS</span></div>
+      <div class="gift-chip"><b>💝</b><span>SUPER THANKS</span></div>
+      <div class="gift-chip"><b>🎁</b><span>FAN GIFTS</span></div>
+    </div>
+  </section>
+  <main id="stage">
+    <canvas id="game" aria-label="SNAKIFT automatic game"></canvas>
+    <div id="overlay">
+      <div class="modal">
+        <h1>SNAKIFT 2.0</h1>
+        <p id="message">Two snakes. One arena.<br>Collect gifts. Avoid the blocks. Survive as long as you can.</p>
+        <button id="startBtn">START GAME</button>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="speed-wrap">
+      <div class="speed-top"><span aria-hidden="true"></span><span id="speedValue">5 / 10</span></div>
+      <input id="speed" type="range" min="1" max="10" value="5" step="1" aria-label="Snake speed">
+    </div>
+    <div class="actions">
+      <button class="secondary" id="pauseBtn" aria-label="Pause game">Ⅱ</button>
+      <button class="secondary" id="restartBtn" aria-label="Restart game">↻</button>
+      <button class="secondary" id="fullBtn" aria-label="Toggle fullscreen">⛶</button>
+    </div>
+    <button class="subscribe" id="subscribeBtn">PLEASE SUBSCRIBE</button>
+  </footer>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+  const overlay = document.getElementById('overlay');
+  const score1El = document.getElementById('score1'), score2El = document.getElementById('score2'), levelEl = document.getElementById('level');
+  const speed = document.getElementById('speed'), speedValue = document.getElementById('speedValue');
+  const startBtn = document.getElementById('startBtn'), message = document.getElementById('message');
+  const pauseBtn = document.getElementById('pauseBtn');
+  let COLS=18, ROWS=30, cell=20, boardW=640, boardH=440, offsetX=0, offsetY=0;
+  let snake=[], snake2=[], food=null, obstacles=[], score1=0, score2=0, level=1;
+  let running=false, paused=false, ended=false, lastStep=0, accumulator=0, stepMs=150, frame=0;
+  let particles=[];
+  const giftTypes = ['💎','💬','🌟','💜','🎁','💝'];
+  let restartTimer=null;
+  // Keep the display awake while the game is open (where the browser supports it).
+  let wakeLock=null;
+  async function keepScreenAwake(){
+    try {
+      if ('wakeLock' in navigator && !document.hidden && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release',()=>{wakeLock=null;});
+      }
+    } catch(e) {}
+  }
+  const key=(x,y)=>`${x},${y}`;
+  const same=(a,b)=>a.x===b.x && a.y===b.y;
+  const rand=n=>Math.floor(Math.random()*n);
+  function resize() {
+    const r=stage.getBoundingClientRect(), dpr=Math.min(devicePixelRatio||1,2);
+    boardW=Math.max(1,r.width-16); boardH=Math.max(1,r.height-8);
+    canvas.width=Math.round(boardW*dpr); canvas.height=Math.round(boardH*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    // Recalculate the grid from the actual screen shape so gameplay fills the whole arena.
+    cell=Math.max(18,Math.min(34,Math.floor(Math.min(boardW/18,boardH/30))));
+    COLS=Math.max(12,Math.floor(boardW/cell));
+    ROWS=Math.max(18,Math.floor(boardH/cell));
+    offsetX=Math.floor((boardW-COLS*cell)/2);
+    offsetY=Math.floor((boardH-ROWS*cell)/2);
+    if(snake.length) reset();
+    draw();
+  }
+  function reset() {
+    score1=0; score2=0; level=1;
+    const sy=Math.floor(ROWS/2), sx=Math.max(4,Math.floor(COLS*.25));
+    snake=[{x:sx,y:sy},{x:sx-1,y:sy},{x:sx-2,y:sy},{x:sx-3,y:sy},{x:sx-4,y:sy}];
+    const sx2=Math.min(COLS-5,Math.floor(COLS*.75));
+    snake2=[{x:sx2,y:sy},{x:sx2+1,y:sy},{x:sx2+2,y:sy},{x:sx2+3,y:sy},{x:sx2+4,y:sy}];
+    obstacles=[];
+    // A few small clusters leave broad open routes across the entire arena.
+    for(let i=0;i<5;i++) addObstacleCluster();
+    food=spawnFree(); updateStats(); ended=false; paused=false; accumulator=0; particles=[];
+    updateSpeed(); draw();
+  }
+  function occupied(x,y) {
+    return snake.some(p=>p.x===x&&p.y===y) || snake2.some(p=>p.x===x&&p.y===y) || obstacles.some(p=>p.x===x&&p.y===y) || (food&&food.x===x&&food.y===y);
+  }
+  function spawnFree() {
+    for(let i=0;i<1000;i++){ const p={x:rand(COLS),y:rand(ROWS)}; if(!occupied(p.x,p.y)) return {...p,gift:giftTypes[rand(giftTypes.length)]}; }
+    return {x:COLS-2,y:ROWS-2,gift:giftTypes[rand(giftTypes.length)]};
+  }
+  function addObstacleCluster() {
+    const horizontal=Math.random()<.5, len=2+rand(2);
+    for(let attempt=0;attempt<18;attempt++){
+      const x=1+rand(Math.max(1,COLS-len-2)), y=1+rand(Math.max(1,ROWS-len-2));
+      const cells=Array.from({length:len},(_,j)=>({x:x+(horizontal?j:0),y:y+(horizontal?0:j)}));
+      const nearStart=cells.some(p=>Math.abs(p.x-snake[0].x)+Math.abs(p.y-snake[0].y)<6);
+      if(!nearStart && cells.every(p=>!occupied(p.x,p.y))){ obstacles.push(...cells); return; }
+    }
+  }
+  function updateSpeed() {
+    const v=Number(speed.value); speedValue.textContent=`${v} / 10`;
+    // Higher setting means shorter delay between moves.
+    stepMs=260-(v-1)*21;
+  }
+  function neighbors(p) {
+    return [{x:p.x+1,y:p.y},{x:p.x-1,y:p.y},{x:p.x,y:p.y+1},{x:p.x,y:p.y-1}]
+      .filter(q=>q.x>=0&&q.x<COLS&&q.y>=0&&q.y<ROWS);
+  }
+  function pathToFood(which, other) {
+    if(!food) return null;
+    const start=which[0], queue=[start], came=new Map(), seen=new Set([key(start.x,start.y)]);
+    const body=new Set(which.slice(0,-1).map(p=>key(p.x,p.y)));
+    const otherBody=new Set(other.map(p=>key(p.x,p.y)));
+    const blocks=new Set(obstacles.map(p=>key(p.x,p.y)));
+    while(queue.length){
+      const p=queue.shift();
+      if(same(p,food)){
+        let cur=key(p.x,p.y), path=[];
+        while(cur!==key(start.x,start.y)){ path.push(came.get(cur).move); cur=came.get(cur).prev; }
+        return path.reverse()[0] || null;
+      }
+      for(const q of neighbors(p)){
+        const k=key(q.x,q.y);
+        if(seen.has(k)||blocks.has(k)||(body.has(k)&&!same(q,which[which.length-1]))||otherBody.has(k)) continue;
+        seen.add(k); came.set(k,{prev:key(p.x,p.y),move:q}); queue.push(q);
+      }
+    }
+    return null;
+  }
+  function safeMove(which, other) {
+    const head=which[0], blocked=new Set(obstacles.map(p=>key(p.x,p.y)));
+    const body=new Set(which.slice(0,-1).map(p=>key(p.x,p.y)));
+    const otherBody=new Set(other.map(p=>key(p.x,p.y)));
+    const options=neighbors(head).filter(p=>!blocked.has(key(p.x,p.y))&&!body.has(key(p.x,p.y))&&!otherBody.has(key(p.x,p.y)));
+    if(!options.length) return null;
+    options.sort((a,b)=>{
+      const openness=p=>neighbors(p).filter(n=>!blocked.has(key(n.x,n.y))&&!body.has(key(n.x,n.y))&&!otherBody.has(key(n.x,n.y))).length;
+      return openness(b)-openness(a);
+    });
+    return options[0];
+  }
+  function moveSnake(which, other) {
+    const next=pathToFood(which,other) || safeMove(which,other);
+    if(!next) return false;
+    const eating=same(next,food);
+    if(which.some((p,i)=>i<which.length-1&&same(p,next)) ||
+       other.some(p=>same(p,next)) || obstacles.some(p=>same(p,next))) return false;
+    which.unshift(next);
+    if(eating){
+      if(which===snake) score1+=10; else score2+=10;
+      level=1+Math.floor((score1+score2)/100);
+      food=spawnFree();
+      if((score1+score2)>0&&(score1+score2)%300===0) addObstacleCluster();
+      burst(next.x,next.y);
+      updateStats();
+    } else which.pop();
+    return true;
+  }
+  function step() {
+    if(!moveSnake(snake,snake2) || !moveSnake(snake2,snake)){gameOver();return;}
+    frame++;
+  }
+  function updateStats(){
+    score1El.textContent=score1;
+    score2El.textContent=score2;
+    levelEl.textContent=level;
+  }
+  function gameOver(){
+    running=false; ended=true; overlay.classList.remove('hidden');
+    message.innerHTML=`The run is over.<br><b style="color:#ff32d2">Purple: ${score1}</b> · <b style="color:#ff9a18">Orange: ${score2}</b><br>Restarting automatically...`;
+    startBtn.textContent='PLAY AGAIN'; pauseBtn.textContent='Ⅱ';
+    // Give the player a moment to see the final score, then start a fresh run.
+    clearTimeout(restartTimer);
+    restartTimer=setTimeout(()=>{
+      if(ended && !running) begin();
+    },3000);
+  }
+  function begin(){
+    clearTimeout(restartTimer);
+    restartTimer=null;
+    reset();running=true;paused=false;overlay.classList.add('hidden');
+    startBtn.textContent='START GAME';
+    lastStep=performance.now();keepScreenAwake();requestAnimationFrame(loop);
+  }
+  function loop(now){
+    if(!running)return;
+    if(!paused){
+      const dt=Math.min(100,now-lastStep); accumulator+=dt;
+      while(accumulator>=stepMs){step();accumulator-=stepMs;if(!running)break;}
+      draw();
+    }
+    lastStep=now;
+    if(running)requestAnimationFrame(loop);
+  }
+  function burst(x,y){
+    for(let i=0;i<14;i++) particles.push({x:offsetX+(x+.5)*cell,y:offsetY+(y+.5)*cell,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,life:28});
+  }
+  function roundedRect(x,y,w,h,r,fill,stroke){
+    ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}
+  }
+  function draw(){
+    const w=boardW,h=boardH; ctx.clearRect(0,0,w,h);ctx.fillStyle='#010401';ctx.fillRect(0,0,w,h);
+    // Very subtle arena grid.
+    ctx.strokeStyle='rgba(36,100,40,.10)';ctx.lineWidth=1;
+    for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(offsetX+x*cell,offsetY);ctx.lineTo(offsetX+x*cell,offsetY+ROWS*cell);ctx.stroke();}
+    for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(offsetX,offsetY+y*cell);ctx.lineTo(offsetX+COLS*cell,offsetY+y*cell);ctx.stroke();}
+    // Obstacles: glowing red-orange blocks, clearly distinct from the snake.
+    obstacles.forEach(p=>{
+      const x=offsetX+p.x*cell,y=offsetY+p.y*cell,s=cell;
+      ctx.shadowColor='#ff4b9b';ctx.shadowBlur=7;roundedRect(x+2,y+2,s-4,s-4,Math.max(3,cell*.18),'#32102d','#ff5ca8');ctx.shadowBlur=0;
+      ctx.fillStyle='#ffc1e0';ctx.beginPath();ctx.arc(x+s/2,y+s/2,Math.max(1.5,cell*.08),0,Math.PI*2);ctx.fill();
+    });
+    // Second snake: cyan and blue, visually distinct from the purple snake.
+    snake2.slice().reverse().forEach((p,i)=>{
+      const x=offsetX+p.x*cell,y=offsetY+p.y*cell,s=cell,head=i===snake2.length-1;
+      ctx.shadowColor='#ff7a00';ctx.shadowBlur=head?17:9;
+      const segmentColor = head ? '#fff3a1' : (i%2===0 ? '#ff8c00' : '#c94300');
+      roundedRect(x+0.5,y+0.5,s-1,s-1,Math.max(4,cell*.30),segmentColor,head?'#ffffff':'#ffd08a');
+      ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(0,30,55,.7)';ctx.beginPath();ctx.arc(x+s*.34,y+s*.36,Math.max(1,cell*.10),0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(x+s*.69,y+s*.68,Math.max(1,cell*.09),0,Math.PI*2);ctx.fill();
+      if(head){
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+s*.34,y+s*.34,cell*.17,0,Math.PI*2);ctx.arc(x+s*.68,y+s*.34,cell*.17,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#063047';ctx.beginPath();ctx.arc(x+s*.37,y+s*.35,cell*.075,0,Math.PI*2);ctx.arc(x+s*.71,y+s*.35,cell*.075,0,Math.PI*2);ctx.fill();
+      }
+    });
+    // Fan-gift collectible.
+    if(food){
+      const x=offsetX+(food.x+.5)*cell,y=offsetY+(food.y+.5)*cell;
+      ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.shadowColor='#ffd45c';ctx.shadowBlur=15;
+      ctx.font=`${Math.floor(cell*.96)}px Arial`;
+      ctx.fillText(food.gift || '🎁',x,y);
+      ctx.restore();
+    }
+    // Snake body.
+    snake.slice().reverse().forEach((p,i)=>{
+      const x=offsetX+p.x*cell,y=offsetY+p.y*cell,s=cell,head=i===snake.length-1;
+      ctx.shadowColor='#ff2bd6';ctx.shadowBlur=head?17:9;
+      const segmentColor = head ? '#fff2a6' : (i%2===0 ? '#ff32d2' : '#a00086');
+      roundedRect(x+0.5,y+0.5,s-1,s-1,Math.max(4,cell*.30),segmentColor,head?'#ffffff':'#ff9aec');
+      ctx.shadowBlur=0;
+      // Small dark details give the new gift-themed snake a polished texture.
+      ctx.fillStyle='rgba(28,8,48,.72)';ctx.beginPath();ctx.arc(x+s*.34,y+s*.36,Math.max(1,cell*.10),0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(x+s*.69,y+s*.68,Math.max(1,cell*.09),0,Math.PI*2);ctx.fill();
+      if(head){
+        ctx.fillStyle='#fff8e8';ctx.beginPath();ctx.arc(x+s*.34,y+s*.34,cell*.17,0,Math.PI*2);ctx.arc(x+s*.68,y+s*.34,cell*.17,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#241034';ctx.beginPath();ctx.arc(x+s*.37,y+s*.35,cell*.075,0,Math.PI*2);ctx.arc(x+s*.71,y+s*.35,cell*.075,0,Math.PI*2);ctx.fill();
+      }
+    });
+    particles=particles.filter(p=>p.life>0);
+    particles.forEach(p=>{ctx.globalAlpha=p.life/28;ctx.fillStyle='#e5b8ff';ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();p.x+=p.vx;p.y+=p.vy;p.life--;});ctx.globalAlpha=1;
+    if(!running&&!ended){ctx.fillStyle='rgba(190,120,255,.07)';ctx.fillRect(0,0,w,h);}
+  }
+  startBtn.addEventListener('click',()=>{
+    if(paused){
+      overlay.classList.add('hidden'); paused=false; pauseBtn.textContent='Ⅱ';
+      lastStep=performance.now(); accumulator=0;
+    } else begin();
+  });
+  document.getElementById('restartBtn').addEventListener('click',begin);
+  pauseBtn.addEventListener('click',()=>{
+    if(!running)return;
+    paused=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';
+    if(paused){overlay.classList.remove('hidden');message.textContent='Game paused. Both snakes are waiting.';startBtn.textContent='RESUME';}
+    else {overlay.classList.add('hidden');startBtn.textContent='START GAME';}
+  });
+  speed.addEventListener('input',updateSpeed);
+  const subscribeBtn=document.getElementById('subscribeBtn');
+  const toast=document.getElementById('toast');
+  function showToast(text){
+    toast.textContent=text; toast.classList.add('show');
+    clearTimeout(showToast.timer); showToast.timer=setTimeout(()=>toast.classList.remove('show'),3500);
+  }
+  subscribeBtn.addEventListener('click',()=>{
+    let channel='';
+    try { channel=localStorage.getItem('snakeyYouTubeChannel')||''; } catch(e) {}
+    if(!channel){
+      channel=prompt('Paste your YouTube channel link to connect the subscribe button:')||'';
+      if(!channel.trim()) return;
+      if(!/^https?:\/\/(www\.)?(youtube\.com|m\.youtube\.com)\//i.test(channel.trim())){
+        showToast('Please enter a valid YouTube channel URL.'); return;
+      }
+      channel=channel.trim().replace(/\/$/,'');
+      try { localStorage.setItem('snakeyYouTubeChannel',channel); } catch(e) {}
+    }
+    window.open(channel+'?sub_confirmation=1','_blank','noopener');
+  });
+  document.getElementById('fullBtn').addEventListener('click',async()=>{
+    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){}
+  });
+  window.addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden) {
+      keepScreenAwake();
+      if(running&&!paused) {
+        lastStep=performance.now();
+        accumulator=0;
+        requestAnimationFrame(loop);
+      }
+    }
+  });
+  resize(); reset();
+  // Start automatically as soon as the game has initialized.
+  begin();
+  // Register the service worker so the installed app can load offline.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
